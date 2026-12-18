@@ -1,0 +1,146 @@
+# Committed to git. Contains NO secrets and NO environment-specific values.
+# Secrets come from environment variables (prod) or application-local.yaml (dev, gitignored).
+# Run locally with:  SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run
+springdoc:
+  api-docs:
+    enabled: false          # switched on only by the "openapi" profile (application-openapi.yaml)
+  swagger-ui:
+    enabled: false          # only the JSON description is used; no interactive page is served
+
+spring:
+  application:
+    name: campuswari
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  datasource:
+    # No defaults on purpose: the app must fail at startup if these are missing.
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      pool-name: campuswari-pool
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 5000
+      max-lifetime: 1500000          # 25 min, below typical DB/proxy idle limits
+      leak-detection-threshold: 20000
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    baseline-on-migrate: false       # fail loudly on an unexpected non-empty schema
+    clean-disabled: true             # never allow flyway clean
+
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true   # reject unexpected JSON fields
+    default-property-inclusion: non_null
+
+  mvc:
+    problemdetails:
+      enabled: true                  # RFC 9457 error bodies
+
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+server:
+  port: 8080
+  shutdown: graceful
+  forward-headers-strategy: none     # set to "native" ONLY behind a trusted reverse proxy
+  max-http-request-header-size: 16KB
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+  tomcat:
+    max-swallow-size: 2MB
+    connection-timeout: 10s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health             # nothing else is exposed over HTTP
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  server:
+    port: 8081                      # keep actuator off the public port; firewall it
+
+logging:
+  level:
+    root: INFO
+    io.github.stoicmonkie.campuswari: INFO
+    org.springframework.security: WARN
+
+# ---- Application settings (bound later with @ConfigurationProperties) ----
+app:
+  mail:
+    mode: ${MAIL_MODE:smtp}
+    frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:3000}
+  abuse:
+    enabled: true
+    # Addresses or CIDR ranges of YOUR OWN reverse proxies, comma-separated (e.g. 10.0.0.5,172.16.0.0/12).
+    # Empty (the default) means X-Forwarded-For is never trusted, which is the only safe value when
+    # nothing sits in front of the app. Do NOT use server.forward-headers-strategy instead: it trusts
+    # the header from anyone. See docs/dev_log/PATCHES/patch-06-abuse-protection.md.
+    trusted-proxies: ${TRUSTED_PROXIES:}
+    # Optional per-rule overrides, e.g.:
+    # limits:
+    #   login-ip: {capacity: 100, period: 10m}
+  security:
+    jwt:
+      issuer: campuswari
+      algorithm: ES256
+      access-token-ttl: 15m
+      refresh-token-ttl: 14d
+      # PEM files, supplied per environment. Never commit them.
+      private-key: ${JWT_PRIVATE_KEY}
+      public-key: ${JWT_PUBLIC_KEY}
+    login:
+      max-failed-attempts: 5
+      lockout-duration: 15m
+    password:
+      min-length: 10
+      max-length: 128               # cap length to avoid hashing DoS
+    cors:
+      allowed-origins: ${CORS_ALLOWED_ORIGINS}   # comma-separated, exact origins, no wildcard
+  auth:
+    allowed-email-domains: ${ALLOWED_EMAIL_DOMAINS}   # e.g. college.edu.in
+    email-verification-ttl: 24h
+    password-reset-ttl: 30m
+    sender-email: ${SENDER_EMAIL}
+    sender-app-password: ${SENDER_APP_PASSWORD}
+  media:
+    # s3 = Cloudflare R2 (or any S3-compatible service). memory = development only (nothing is stored for real).
+    mode: ${MEDIA_MODE:s3}
+    public-base-url: ${MEDIA_PUBLIC_BASE_URL:}     # where the PUBLIC bucket is served, e.g. https://media.example.edu
+    max-image-size: 5MB
+    max-pixels: 25000000
+    max-output-dimension: 2048
+    upload-url-ttl: 5m
+    upload-window: 15m
+    s3:
+      endpoint: ${MEDIA_S3_ENDPOINT:}              # R2: https://<account-id>.r2.cloudflarestorage.com
+      region: ${MEDIA_S3_REGION:auto}
+      incoming-bucket: ${MEDIA_INCOMING_BUCKET:}   # PRIVATE bucket: raw uploads
+      public-bucket: ${MEDIA_PUBLIC_BUCKET:}       # PUBLIC bucket: cleaned images only
+      access-key-id: ${MEDIA_S3_ACCESS_KEY_ID:}
+      secret-access-key: ${MEDIA_S3_SECRET_ACCESS_KEY:}
+  maintenance:
+    enabled: ${MAINTENANCE_ENABLED:true}
+    cron: ${MAINTENANCE_CRON:0 17 3 * * *}       # six fields, server time zone: every day at 03:17
+    expired-token-grace: 1d                      # refresh and one-time tokens go this long after they expire or are used
+    audit-retention: 180d
+    rate-limit-audit-retention: 30d              # the noisy RATE_LIMITED rows go sooner
+    unverified-account-max-age: 7d               # students who never verified their email (at least 2d)
+    upload-grace: 1d                             # unfinished, rejected, unused and orphaned uploads
+    batch-size: 1000
+  request:
+    max-body-size: 64KB                          # JSON bodies larger than this are refused with 413 (files go to R2, not here)

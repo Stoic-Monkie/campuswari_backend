@@ -1,0 +1,19 @@
+# Production profile (SPRING_PROFILES_ACTIVE=prod). The Dockerfile sets it. Contains NO secrets.
+# Anything environment specific still comes from environment variables (see deploy/.env.example).
+# ProductionSafetyCheck refuses to start the app if a setting here would be unsafe.
+
+spring:
+  main:
+    banner-mode: off
+  docker:
+    compose:
+      enabled: false                 # never let the development docker-compose support start anything
+  lifecycle:
+    timeout-per-shutdown-phase: 25s  # let in-flight requests finish on restart
+
+logging:
+  level:
+    root: INFO
+    io.github.stoicmonkie.campuswari: INFO
+    org.springframework.security: WARN
+    org.springframework.web: WARN

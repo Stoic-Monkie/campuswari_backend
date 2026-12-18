@@ -1,0 +1,6 @@
+# Profile "openapi": serves the API description at /v3/api-docs (GET, no token).
+# Use it only on your own machine:  SPRING_PROFILES_ACTIVE=local,openapi ./mvnw spring-boot:run
+# ProductionSafetyCheck refuses to start with both "prod" and "openapi".
+springdoc:
+  api-docs:
+    enabled: true

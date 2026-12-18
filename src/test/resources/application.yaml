@@ -1,0 +1,59 @@
+springdoc:
+  api-docs:
+    enabled: false          # switched on only by the "openapi" profile (application-openapi.yaml)
+  swagger-ui:
+    enabled: false          # only the JSON description is used; no interactive page is served
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/tdcampuswari
+    username: tucampuswari
+    password: TPcampuswari
+    hikari:
+      pool-name: campuswari-test-pool
+      maximum-pool-size: 2
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+  docker:
+    compose:
+      enabled: false
+
+app:
+  abuse:
+    # Off for the whole suite so many requests from one address do not trip the limits.
+    # AbuseProtectionIntegrationTest switches it back on with small limits.
+    enabled: false
+  maintenance:
+    # The nightly job is off in tests; tests call MaintenanceService.run() directly.
+    enabled: false
+  media:
+    mode: memory
+    public-base-url: https://media.test.example
+  mail:
+    mode: log # Use 'log' instead of 'smtp' for tests! This uses your LogEmailSender
+    frontend-base-url: http://localhost:3000
+  security:
+    jwt:
+      issuer: campuswari
+      algorithm: ES256
+      access-token-ttl: 15m
+      refresh-token-ttl: 14d
+      private-key: file:./secrets/ec-private.pem
+      public-key: file:./secrets/ec-public.pem
+    login:
+      max-failed-attempts: 5
+      lockout-duration: 15m
+    password:
+      min-length: 10
+      max-length: 128
+    cors:
+      allowed-origins: http://localhost:3000
+  auth:
+    allowed-email-domains: example.edu
+    email-verification-ttl: 24h
+    password-reset-ttl: 30m
+    # Use dummy values for tests. Your RecordingEmailSender will intercept these.
+    sender-email: test-sender@example.edu
+    sender-app-password: dummy-test-password-do-not-use-real

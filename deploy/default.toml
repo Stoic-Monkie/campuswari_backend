@@ -1,0 +1,141 @@
+# default.toml - settings for make_environment.py. Lives next to the script. Committed to git.
+# Edit this file to change defaults, file locations or prompt order. No script changes needed.
+#
+# RULES
+#   * NO SECRETS here (passwords, keys, tokens). The script refuses to run if it finds any.
+#   * Relative paths are relative to the git top level (git rev-parse --show-toplevel).
+#   * Every key below is an environment variable name used by the app (see template/.env.example).
+
+# ---- File locations -----------------------------------------------------------
+[paths]
+jwt_private_key  = "secrets/ec-private.pem"
+jwt_public_key   = "secrets/ec-public.pem"
+silo_key_file    = "secrets/silo/silo_access_key.json"   # {"siloUrl","accessKey","secretKey",...}
+anonymous_policy = ""                                    # optional policy JSON; empty = do not ask
+template         = "deploy/template/.env.example"        # shape of the output file
+
+# ---- Written as-is, never asked ----------------------------------------------
+[fixed]
+SPRING_PROFILES_ACTIVE = "prod"      # never put "openapi" here
+MAINTENANCE_ENABLED    = "true"
+
+# ---- Prompt order -------------------------------------------------------------
+# Each section lists its fields in the order they are asked.
+[[section]]
+title  = "Database (system Postgres, or Supabase session pooler)"
+fields = ["DB_URL", "DB_USER", "DB_PASSWORD"]
+
+[[section]]
+title  = "Web"
+fields = ["CORS_ALLOWED_ORIGINS", "FRONTEND_BASE_URL", "TRUSTED_PROXIES"]
+
+[[section]]
+title  = "Auth and mail"
+fields = ["ALLOWED_EMAIL_DOMAINS", "MAIL_MODE", "SENDER_EMAIL", "SENDER_APP_PASSWORD"]
+
+[[section]]
+title  = "Media (S3 / SILO)"
+# MEDIA_PUBLIC_BASE_URL is asked after the SILO key file is read (after_files = true below).
+fields = ["MEDIA_MODE", "MEDIA_S3_REGION", "MEDIA_INCOMING_BUCKET", "MEDIA_PUBLIC_BUCKET", "MEDIA_PUBLIC_BASE_URL"]
+
+# ---- Fields -------------------------------------------------------------------
+# label    text shown at the prompt
+# default  value offered when you press Enter (not allowed for secrets)
+# check    validation: db_url db_user db_password cors frontend_url proxies domains email
+#          app_password region base_url | bucket | equals (needs value = "...", optional why)
+# required true = empty answer is an error
+# secret   true = typed hidden, never has a default
+# regex    optional extra rule (whole value must match), regex_message = error text
+# after_files  true = asked after the SILO key file is read
+
+[field.DB_URL]
+label    = "DB_URL"
+default  = "jdbc:postgresql://localhost:5432/dcampuswari"
+check    = "db_url"
+required = true
+
+[field.DB_USER]
+label    = "DB_USER"
+default  = "ucampuswari"
+check    = "db_user"
+required = true
+
+[field.DB_PASSWORD]
+label    = "DB_PASSWORD"
+check    = "db_password"
+required = true
+secret   = true
+
+[field.CORS_ALLOWED_ORIGINS]
+label    = "CORS_ALLOWED_ORIGINS (comma separated, https only)"
+default  = "https://campuswari.xyz,https://www.campuswari.xyz"
+check    = "cors"
+required = true
+
+[field.FRONTEND_BASE_URL]
+label    = "FRONTEND_BASE_URL"
+default  = "https://www.campuswari.xyz"
+check    = "frontend_url"
+required = true
+
+[field.TRUSTED_PROXIES]
+label   = "TRUSTED_PROXIES (comma separated IPs/CIDRs; cloudflared connects from 127.0.0.1)"
+default = "127.0.0.1"
+check   = "proxies"
+
+[field.ALLOWED_EMAIL_DOMAINS]
+label    = "ALLOWED_EMAIL_DOMAINS (comma separated)"
+default  = "gmail.com"
+check    = "domains"
+required = true
+
+[field.MAIL_MODE]
+label   = "MAIL_MODE"
+default = "smtp"
+check   = "equals"
+value   = "smtp"
+why     = "log mode is refused"
+
+[field.SENDER_EMAIL]
+label    = "SENDER_EMAIL"
+default  = ""
+check    = "email"
+required = true
+
+[field.SENDER_APP_PASSWORD]
+label    = "SENDER_APP_PASSWORD (Gmail app password)"
+check    = "app_password"
+required = true
+secret   = true
+
+[field.MEDIA_MODE]
+label   = "MEDIA_MODE"
+default = "s3"
+check   = "equals"
+value   = "s3"
+why     = "memory mode stores nothing and is refused"
+
+[field.MEDIA_S3_REGION]
+label    = "MEDIA_S3_REGION"
+default  = "us-east-1"
+check    = "region"
+required = true
+
+[field.MEDIA_INCOMING_BUCKET]
+label    = "MEDIA_INCOMING_BUCKET (private)"
+default  = "campuswariprivate"
+check    = "bucket"
+required = true
+
+[field.MEDIA_PUBLIC_BUCKET]
+label    = "MEDIA_PUBLIC_BUCKET (public)"
+default  = "campuswaripublic"
+check    = "bucket"
+required = true
+
+[field.MEDIA_PUBLIC_BASE_URL]
+label       = "MEDIA_PUBLIC_BASE_URL (where browsers load public images)"
+default     = ""            # normally filled from the SILO key file: siloUrl/<public bucket>
+check       = "base_url"
+required    = true
+after_files = true

@@ -1,0 +1,30 @@
+  # Runs the CampusWari backend image on this machine.
+# From the project root:
+#   docker compose -f deploy/compose.yaml up --build -d
+#   docker compose -f deploy/compose.yaml logs -f --tail 50
+#   docker compose -f deploy/compose.yaml down
+#
+# network_mode: host (Linux only): the container reaches the system Postgres and SILO on localhost,
+# and the Cloudflare tunnel keeps pointing at localhost:8080.
+services:
+  campuswari:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: campuswari:local
+    container_name: campuswari
+    init: true
+    network_mode: host
+    # Run as your own user id so the container can write ./secrets (the JWT keys are created there).
+    user: "${UID:-1000}:${GID:-1000}"
+    env_file:
+      - .env
+    volumes:
+      # JWT keys live here (created on first start); the SILO key file is read from ./secrets/silo.
+      - ../secrets:/app/secrets
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped

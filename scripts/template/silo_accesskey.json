@@ -1,0 +1,17 @@
+{
+  "credentialFormat": {
+    "url": "<siloUrl>",
+    "accessKey": "<accessKey>",
+    "secretKey": "<secretKey>",
+    "api": "s3v4",
+    "path": "auto"
+  },
+  "siloAccessFormat": {
+    "siloUrl": "<siloUrl>",
+    "accessKey": "<accessKey>",
+    "secretKey": "<secretKey>",
+    "api": "s3v4",
+    "path": "auto",
+    "anonymousPrefix": "public/"
+  }
+}

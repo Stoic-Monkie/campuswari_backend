@@ -1,0 +1,16 @@
+target
+secrets
+deploy/*
+!deploy/docker-entrypoint.sh
+**/.env*
+**/*.pem
+**/application-local*.yaml
+m_environment
+zip
+docs
+FRONTEND
+.git
+.idea
+.vscode
+*.md
+!README.md
