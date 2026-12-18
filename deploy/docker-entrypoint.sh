@@ -63,4 +63,6 @@ fi
 
 export SERVER_PORT="${SERVER_PORT:-${PORT:-8080}}"
 
+export SERVER_PORT="${SERVER_PORT:-${PORT:-8080}}"
+
 exec java -jar /app/app.jar
